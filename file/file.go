@@ -271,8 +271,14 @@ func (file *File) AddCursor() {
 	file.MultiCursor.Snapshot()
 }
 
-// AddCursorCol creates a multicursor set along a column.
+// AddCursorCol creates a multicursor set along a column. If text is selected
+// with the mouse, the column runs through the selected rows, at the column
+// where the selection starts. Otherwise it spans the existing cursors.
 func (file *File) AddCursorCol() {
+	if file.mouse.active {
+		file.cursorColFromSelection()
+		return
+	}
 	file.MultiCursor.SetColumn()
 }
 

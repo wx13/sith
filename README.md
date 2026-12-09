@@ -15,6 +15,8 @@ text-editor stuff, it has a few notible features:
   to select and copy to the clipboard, and scroll with the wheel. Copied text
   comes from the buffer, so it never includes the gutter. Set `mouse = false`
   in the config file to let the terminal handle the mouse instead.
+  With text selected, Alt-C makes a column of cursors through the selected
+  rows, at the column where the selection starts.
 
 ![screenshot](http://www.wx13.com/sithscreenshot.png)
 

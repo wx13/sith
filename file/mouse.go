@@ -105,6 +105,22 @@ func (file *File) DeleteSelection() bool {
 	return true
 }
 
+// cursorColFromSelection replaces the cursors with a column of cursors, one
+// on each selected row, at the column where the selection starts. A final
+// row that is only touched at column 0 is not really selected, so it is
+// skipped. Rows shorter than the column get a cursor at their end.
+func (file *File) cursorColFromSelection() {
+	r0, c0, r1, c1 := file.selectionBounds()
+	if r1 > r0 && c1 == 0 {
+		r1--
+	}
+	file.ClearSelection()
+	file.MultiCursor.SetColumnRange(r0, r1, c0)
+	for idx := range file.MultiCursor.Cursors() {
+		file.enforceColBounds(idx)
+	}
+}
+
 // runeWidth returns the number of screen cells a buffer character occupies.
 func (file *File) runeWidth(c rune) int {
 	if c == '\t' {

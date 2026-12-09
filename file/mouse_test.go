@@ -193,3 +193,36 @@ func TestDeleteSelectionWithinLine(t *testing.T) {
 	f.DeleteSelection()
 	CheckBuffer(t, f, "aef", "DeleteSelection within line")
 }
+
+func TestColumnCursorsFromSelection(t *testing.T) {
+	f := newMouseFile(t, "  one\nab\n  three\n  four")
+	// Select from row 0 col 2 to row 2 col 4.
+	drag(f, 2+2, 0, 2+4, 2)
+	f.AddCursorCol()
+	if f.HasSelection() {
+		t.Error("selection should be consumed")
+	}
+	want := map[int][]int{0: {2}, 1: {2}, 2: {2}}
+	got := f.GetRowsCols()
+	if len(got) != len(want) {
+		t.Fatalf("got cursors %v; want %v", got, want)
+	}
+	for row, cols := range want {
+		if len(got[row]) != 1 || got[row][0] != cols[0] {
+			t.Errorf("row %d: got %v; want %v", row, got[row], cols)
+		}
+	}
+	// Typing now inserts on every row.
+	f.InsertStr(">")
+	CheckBuffer(t, f, "  >one\nab>\n  >three\n  four", "column insert")
+}
+
+func TestColumnCursorsSkipsUntouchedLastRow(t *testing.T) {
+	f := newMouseFile(t, "aaa\nbbb\nccc")
+	// Drag from (row 0, col 1) to the very start of row 2.
+	drag(f, 2+1, 0, 2+0, 2)
+	f.AddCursorCol()
+	if got := f.GetRowsCols(); len(got) != 2 || got[2] != nil {
+		t.Errorf("expected cursors on rows 0-1 only, got %v", got)
+	}
+}

@@ -321,6 +321,15 @@ func (mc *MultiCursor) SetColumn() {
 	}
 }
 
+// SetColumnRange replaces all cursors with one cursor per row from minRow
+// to maxRow, each at the given column.
+func (mc *MultiCursor) SetColumnRange(minRow, maxRow, col int) {
+	mc.cursors = []Cursor{}
+	for row := minRow; row <= maxRow; row++ {
+		mc.Append(Cursor{row: row, col: col, colwant: col})
+	}
+}
+
 // OnePerLine keeps only the first cursor on each line.
 func (mc *MultiCursor) OnePerLine() {
 
