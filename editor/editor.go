@@ -385,8 +385,8 @@ func (editor *Editor) Listen() {
 			editor.RequestFlush()
 			continue
 		}
-		editor.file.ClearSelection()
 		editor.handleCmd(cmd, r)
+		editor.file.ClearSelection()
 		editor.copyBuffer.NoOp()
 		editor.RequestFlush()
 	}
@@ -403,6 +403,17 @@ func (editor *Editor) handleMouse(ev *tcell.EventMouse) {
 }
 
 func (editor *Editor) handleCmd(cmd string, r rune) {
+	if editor.file.HasSelection() {
+		switch cmd {
+		case "backspace", "delete", "ctrlD":
+			// Deleting removes the whole selection, and nothing more.
+			editor.file.DeleteSelection()
+			return
+		case "char", "space", "tab", "enter":
+			// Typing replaces the selection.
+			editor.file.DeleteSelection()
+		}
+	}
 	ans := editor.keymap.Run(cmd)
 	if ans == "" {
 		return
