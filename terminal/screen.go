@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 
@@ -52,6 +53,10 @@ type Screen struct {
 
 	// gutterWidth reserves columns on the left for indicators (code blocks, git status, etc.)
 	gutterWidth int
+
+	// mouse records whether mouse reporting was requested, so that it can be
+	// restored after a suspend/resume.
+	mouse bool
 }
 
 // toStyle converts fg/bg Attributes to a tcell.Style.
@@ -81,6 +86,19 @@ func toStyle(fg, bg Attribute) tcell.Style {
 
 // NewScreen creates a new screen object.
 func NewScreen() *Screen {
+	t, err := tcell.NewScreen()
+	if err != nil {
+		panic(err)
+	}
+	if err := t.Init(); err != nil {
+		panic(err)
+	}
+	return NewScreenFromTcell(t)
+}
+
+// NewScreenFromTcell wraps an already-initialized tcell screen. This is
+// also what lets tests run against a simulation screen.
+func NewScreenFromTcell(t tcell.Screen) *Screen {
 	screen := Screen{
 		row:         0,
 		col:         0,
@@ -91,18 +109,8 @@ func NewScreen() *Screen {
 		tbMutex:     &sync.Mutex{},
 		charMode:    charModeFullUnicode,
 		gutterWidth: 2, // Reserve 2 columns: diff indicators (col 0), code block bars (col 1)
+		tcell:       t,
 	}
-	screen.tbMutex.Lock()
-	var err error
-	screen.tcell, err = tcell.NewScreen()
-	if err != nil {
-		panic(err)
-	}
-	if err := screen.tcell.Init(); err != nil {
-		panic(err)
-	}
-	screen.tcell.EnableMouse()
-	screen.tbMutex.Unlock()
 	screen.handleRequests()
 	return &screen
 }
@@ -171,7 +179,57 @@ func (screen *Screen) Open() {
 	if err := screen.tcell.Init(); err != nil {
 		panic(err)
 	}
+	if screen.mouse {
+		screen.tcell.EnableMouse(mouseFlags)
+	}
 	screen.tbMutex.Unlock()
+}
+
+// mouseFlags requests button and drag events, but not plain motion events,
+// which would generate a flood of events for no benefit.
+const mouseFlags = tcell.MouseButtonEvents | tcell.MouseDragEvents
+
+// EnableMouse turns on mouse reporting. The terminal then stops doing its own
+// text selection, and the application receives mouse events instead.
+func (screen *Screen) EnableMouse() {
+	screen.tbMutex.Lock()
+	defer screen.tbMutex.Unlock()
+	screen.mouse = true
+	screen.tcell.EnableMouse(mouseFlags)
+}
+
+// SetClipboard places text on the system clipboard using the OSC 52 escape
+// sequence, which also works over ssh. Terminals without OSC 52 support
+// (e.g. macOS Terminal.app) ignore it, so we additionally try a native
+// clipboard tool when not in an ssh session.
+func (screen *Screen) SetClipboard(text string) {
+	screen.tbMutex.Lock()
+	screen.tcell.SetClipboard([]byte(text))
+	screen.tbMutex.Unlock()
+	if os.Getenv("SSH_TTY") == "" && os.Getenv("SSH_CONNECTION") == "" {
+		nativeClipboard(text)
+	}
+}
+
+// nativeClipboard pipes text to a platform clipboard tool, if one exists.
+func nativeClipboard(text string) {
+	candidates := [][]string{
+		{"pbcopy"},
+		{"wl-copy"},
+		{"xclip", "-selection", "clipboard"},
+		{"xsel", "--clipboard", "--input"},
+	}
+	for _, args := range candidates {
+		path, err := exec.LookPath(args[0])
+		if err != nil {
+			continue
+		}
+		cmd := exec.Command(path, args[1:]...)
+		cmd.Stdin = strings.NewReader(text)
+		if cmd.Run() == nil {
+			return
+		}
+	}
 }
 
 // Flush *requests* a terminal flush event (async).

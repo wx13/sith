@@ -276,3 +276,16 @@ func TestConfigDup(t *testing.T) {
 	}
 
 }
+
+func TestMouseConfig(t *testing.T) {
+	path := writeTempFile("mouse = false\n")
+	defer os.Remove(path)
+	cfg := config.Read(path)
+	if !cfg.Mouse_set || cfg.Mouse {
+		t.Errorf("expected mouse=false to be read, got %v (set=%v)", cfg.Mouse, cfg.Mouse_set)
+	}
+	merged := config.Config{Mouse: true, Mouse_set: true}.Merge(cfg)
+	if merged.Mouse {
+		t.Error("mouse = false should override the default")
+	}
+}

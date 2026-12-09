@@ -26,6 +26,11 @@ type Config struct {
 	FmtCmd     string
 	FmtCmd_set bool
 
+	// Mouse enables mouse support (selection, click-to-position, wheel
+	// scrolling). When false, the terminal handles the mouse natively.
+	Mouse     bool
+	Mouse_set bool
+
 	Parent      string
 	ExtMap      map[string]string
 	SyntaxRules map[string]Color
@@ -87,6 +92,8 @@ func (config *Config) markAsSet(meta toml.MetaData, prefix string) {
 			config.TabDetect_set = true
 		case prefix + "linelen":
 			config.LineLen_set = true
+		case prefix + "mouse":
+			config.Mouse_set = true
 		}
 	}
 }
@@ -106,6 +113,8 @@ func (config Config) Dup() Config {
 		LineLen_set:   config.LineLen_set,
 		FmtCmd:        config.FmtCmd,
 		FmtCmd_set:    config.FmtCmd_set,
+		Mouse:         config.Mouse,
+		Mouse_set:     config.Mouse_set,
 		Parent:        config.Parent,
 		ExtMap:        map[string]string{},
 		FileConfigs:   map[string]Config{},
@@ -173,6 +182,10 @@ func (config Config) Merge(other Config) Config {
 	if other.FmtCmd_set {
 		config.FmtCmd = other.FmtCmd
 		config.FmtCmd_set = true
+	}
+	if other.Mouse_set {
+		config.Mouse = other.Mouse
+		config.Mouse_set = true
 	}
 
 	return config

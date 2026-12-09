@@ -59,6 +59,7 @@ type File struct {
 
 	rowOffset int
 	colOffset int
+	mouse     mouseState
 	screen    *terminal.Screen
 	flushChan chan struct{}
 	saveChan  chan struct{}

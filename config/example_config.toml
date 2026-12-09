@@ -5,6 +5,7 @@ tabwidth = 12      # Display width of a tab character
 autoTab = true    # Insert indentation string in lieu of tab character
 tabDetect = true  # Detect indentation character
 tabString = "\t"  # Default indentaion string
+mouse = true      # Mouse selection/click/wheel. false = terminal handles the mouse
 
 # File extension map maps file extensions to a canonical filetype.
 # Below we define any file.Foo or file.FOO to be a "foo" file.

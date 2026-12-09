@@ -114,13 +114,28 @@ func (kb *Keyboard) GetCmdString(ev *tcell.EventKey) (string, rune) {
 }
 
 // GetKey returns the human-readable name for a keypress,
-// or the rune if it is character.
+// or the rune if it is character. Mouse events are ignored, so that
+// menus and prompts are not disturbed by stray clicks.
 func (kb *Keyboard) GetKey() (string, rune) {
+	cmd, r, _ := kb.GetKeyOrMouse()
+	for cmd == "mouse" {
+		cmd, r, _ = kb.GetKeyOrMouse()
+	}
+	return cmd, r
+}
+
+// GetKeyOrMouse blocks until a key or mouse event arrives. For a key it
+// behaves like GetKey. For a mouse event it returns the cmd "mouse" and the
+// event itself.
+func (kb *Keyboard) GetKeyOrMouse() (string, rune, *tcell.EventMouse) {
 	for {
 		ev := kb.screen.PollEvent()
 		switch ev := ev.(type) {
 		case *tcell.EventKey:
-			return kb.GetCmdString(ev)
+			cmd, r := kb.GetCmdString(ev)
+			return cmd, r, nil
+		case *tcell.EventMouse:
+			return "mouse", 0, ev
 		case *tcell.EventResize:
 			kb.screen.Sync()
 		}

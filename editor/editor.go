@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/wx13/sith/autocomplete"
 	"github.com/wx13/sith/config"
 	"github.com/wx13/sith/file"
@@ -374,13 +375,31 @@ func (editor *Editor) Listen() {
 	editor.keymap = editor.MakeKeyMap()
 	editor.xKeymap = editor.MakeExtraKeyMap()
 	editor.commandMap = editor.buildCommandMap()
+	if editor.cfg.Mouse {
+		editor.screen.EnableMouse()
+	}
 	for {
-		cmd, r := editor.keyboard.GetKey()
+		cmd, r, mouse := editor.keyboard.GetKeyOrMouse()
+		if mouse != nil {
+			editor.handleMouse(mouse)
+			editor.RequestFlush()
+			continue
+		}
+		editor.file.ClearSelection()
 		editor.handleCmd(cmd, r)
 		editor.copyBuffer.NoOp()
 		editor.RequestFlush()
 	}
 
+}
+
+// handleMouse acts on a mouse event. Text selected with the mouse is put on
+// the system clipboard (from the buffer, so no gutter characters are included).
+func (editor *Editor) handleMouse(ev *tcell.EventMouse) {
+	text := editor.file.HandleMouse(ev)
+	if text != "" {
+		editor.screen.SetClipboard(text)
+	}
 }
 
 func (editor *Editor) handleCmd(cmd string, r rune) {

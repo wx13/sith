@@ -70,6 +70,7 @@ func (file *File) Flush() {
 		file.screen.WriteString(row, 0, "~")
 	}
 	file.ColorBracketMatch(rows)
+	file.highlightSelection(rows-1, cols)
 	// file.HighlightCurrentWord()
 }
 

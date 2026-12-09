@@ -11,6 +11,10 @@ text-editor stuff, it has a few notible features:
 - automatic indentation detection
 - copy/paste history
 - autocompletion
+- mouse support: click to position the cursor, drag (or double/triple-click)
+  to select and copy to the clipboard, and scroll with the wheel. Copied text
+  comes from the buffer, so it never includes the gutter. Set `mouse = false`
+  in the config file to let the terminal handle the mouse instead.
 
 ![screenshot](http://www.wx13.com/sithscreenshot.png)
 

@@ -11,7 +11,9 @@ func defaultConfig() Config {
 		TabWidth:  4,
 		AutoTab:   true,
 		TabDetect: true,
+		Mouse:     true,
 
+		Mouse_set:     true,
 		TabString_set: true,
 		TabWidth_set:  true,
 		AutoTab_set:   true,
